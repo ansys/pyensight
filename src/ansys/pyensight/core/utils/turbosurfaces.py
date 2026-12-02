@@ -1881,7 +1881,16 @@ class Turbosurfaces:
     MERIDIONAL_MASS = 1
 
     def create_meridional(
-        self, n_stream=10, n_span=10, var="None", avg=MERIDIONAL_AVERAGE, density="", velocity=""
+        self,
+        n_stream=10,
+        n_span=10,
+        var="None",
+        avg=MERIDIONAL_AVERAGE,
+        density="",
+        velocity="",
+        name=None,
+        return_var_name=False,
+        forced_name=None,
     ):
         """
         Create / modify a meridional part
@@ -1975,7 +1984,9 @@ class Turbosurfaces:
             x_max = 1 - x_delta
             # Create the group for the meridional parts
             part_util = self.ensight.utils.parts
-            mer_gr = part_util.create_part_group("Meridional")
+            if not name:
+                name = "Meridional"
+            mer_gr = part_util.create_part_group(name)
             new_var_list = []
             for i in range(num_components):
                 # Step 1: Create the meridional part as a clip on the fluid part
@@ -1997,7 +2008,7 @@ class Turbosurfaces:
                 # Move the part under the Meridional group
                 if mer_gr is not None:
                     _ = part_util.move_part_to_group(mer_gr, part_mer)
-                part_mer.DESCRIPTION = "Meridional_" + self.component_list[i].replace(" ", "")
+                part_mer.DESCRIPTION = name + "_" + self.component_list[i].replace(" ", "")
                 part_mer.setmetatag(
                     "ENS_TURBO_VIEW",
                     self.meridional_metatag
@@ -2054,7 +2065,7 @@ class Turbosurfaces:
             self.ensight.part.select_begin(part_mer.PARTNUMBER)
             part_mer.DISPLACEBY = self.ensight.objs.core.VARIABLES[final_varname][0]
             part_mer.DISPLACEFACTOR = 1.0
-
+        colorby_varname = None
         # Set the meridional part(s) to be colored by a variable. Create the variable if needed.
         if var != "" and var != "None" and len(self.ensight.objs.core.VARIABLES[var]) > 0:
             # Meridional variable to color by: check if it already exists / create it
@@ -2162,6 +2173,8 @@ class Turbosurfaces:
                 + "_"
                 + str(self.ensight.objs.core.CURRENTCASE[0].CASENUMBER)
             )
+            if forced_name:
+                colorby_varname = forced_name
             if num_components > 1:
                 self.merge_variables(
                     part_mer_dict=part_mer_dict,
@@ -2181,6 +2194,8 @@ class Turbosurfaces:
         for part_mer in part_mer_dict.values():
             self.change_visibility(part=part_mer, turbotype="meridional")
         self.reset_meridional_vport()
+        if return_var_name:
+            return colorby_varname
 
     def _create_component_list(self):
         """

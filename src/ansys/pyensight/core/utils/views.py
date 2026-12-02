@@ -376,6 +376,9 @@ class _Simba:
             return f"results/locations/vectors/{part_name}"
         if part_type == self.ensight.objs.enums.PART_PARTICLE_TRACE:
             return f"results/locations/streamlines/{part_name}"
+        simba_type = part_obj.METADATA.get("ENS_SIMBA_PART_TYPE")
+        if simba_type == "turbsourfaces":
+            return f"results/locations/turbosurfaces/{part_name}"
         return part_name
 
     @_logger_wrapper
@@ -411,6 +414,13 @@ class _Simba:
                 part_id = int(part_obj.METADATA["ENS_IMPLICIT_COPY"])
                 part_obj = self.ensight.objs.core.PARTS.find(part_id, "PARTNUMBER")[0]
             part_name = self._build_simba_api_path(part_obj.DESCRIPTION, part_obj.CASENUMBER)
+            if part_obj.METADATA.get("ENS_SIMBA_PART_TYPE") == "turbosurfaces":
+                components = self.ensight.utils.turbosurfaces.component_list
+                component = [c for c in components if part_name.endswith(c)]
+                is_meridional = part_obj.METADATA.get("ENS_TURBO_VIEW", "")
+                is_meridional = "meridional_" in is_meridional
+                if component and is_meridional:
+                    part_name = part_name.replace(f"_{component[0]}", "")
             if probe:
                 width, height = tuple(self.ensight.objs.core.WINDOWSIZE)
                 if invert_y:
