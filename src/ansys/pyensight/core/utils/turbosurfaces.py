@@ -371,7 +371,7 @@ class Turbosurfaces:
         self.ensight.view_transf.fit(vmerid)
         return
 
-    def set_views(self):
+    def set_views(self, annot=True):
         """
         Reset the views in the 2D viewports. Needed to make sure the views are correct (in 2D changes in the parts can trigger
         undesired viewports updates)
@@ -414,7 +414,8 @@ class Turbosurfaces:
                     if part_spanwise[0] in tmp_p.SOURCES:
                         self._setattr_internal(tmp_p, "VIEWPORTVIS", (1 << vspanwise[0].ID))
                 # Make sure the text annotation for 2D Spanwise part is on
-                self.show_text_annotation(part_spanwise[0])
+                if annot:
+                    self.show_text_annotation(part_spanwise[0])
             # Changing part visibility per viewport messes up the viewport orientation
             # so it needs to be reset here
             self.reset_spanwise_vport()
@@ -1937,14 +1938,25 @@ class Turbosurfaces:
                 ]
                 self.fluid[i_component] = fluid_p
         # Find meridional part
-        part_mer_list = [
-            x
-            for x in self.ensight.objs.core.PARTS
-            if (
-                x.CASENUMBER == self.ensight.objs.core.CURRENTCASE[0].CASENUMBER
-                and self.meridional_metatag in x.METADATA.get("ENS_TURBO_VIEW", "")
-            )
-        ]
+        if name:
+            part_mer_list = [
+                x
+                for x in self.ensight.objs.core.PARTS
+                if (
+                    x.CASENUMBER == self.ensight.objs.core.CURRENTCASE[0].CASENUMBER
+                    and self.meridional_metatag in x.METADATA.get("ENS_TURBO_VIEW", "")
+                    and name in x.DESCRIPTION
+                )
+            ]
+        else:
+            part_mer_list = [
+                x
+                for x in self.ensight.objs.core.PARTS
+                if (
+                    x.CASENUMBER == self.ensight.objs.core.CURRENTCASE[0].CASENUMBER
+                    and self.meridional_metatag in x.METADATA.get("ENS_TURBO_VIEW", "")
+                )
+            ]
         # Dictionary that maps the component to its meridional part
         part_mer_dict = {}
         for p in part_mer_list:
@@ -1984,9 +1996,18 @@ class Turbosurfaces:
             x_max = 1 - x_delta
             # Create the group for the meridional parts
             part_util = self.ensight.utils.parts
+            name_supplied = bool(name)
             if not name:
                 name = "Meridional"
             mer_gr = part_util.create_part_group(name)
+            # The displacement variables are shared by name. If a named set is created and they already exist,
+            # they belong to another meridional set, so use unique names to avoid deactivating its displacement.
+            disp_suffix = ""
+            if name_supplied and len(self.ensight.objs.core.VARIABLES[final_varname]) > 0:
+                disp_suffix = "_" + str(uuid1()).replace("-", "")[0:7]
+                while len(self.ensight.objs.core.VARIABLES[final_varname + disp_suffix]) > 0:
+                    disp_suffix = "_" + str(uuid1()).replace("-", "")[0:7]
+                final_varname += disp_suffix
             new_var_list = []
             for i in range(num_components):
                 # Step 1: Create the meridional part as a clip on the fluid part
@@ -2027,6 +2048,7 @@ class Turbosurfaces:
                         + str(i)
                         + "_"
                         + str(self.ensight.objs.core.CURRENTCASE[0].CASENUMBER)
+                        + disp_suffix
                     )
                 else:
                     outline_varname = final_varname
