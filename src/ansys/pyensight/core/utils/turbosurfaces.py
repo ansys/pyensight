@@ -61,6 +61,8 @@ class Turbosurfaces:
         self.meridional_vport = "Meridional"
         self._progress_bar_method = None
         self._turbo_part_match: Dict[str, List[str]] = {}  # used by the extension
+        self.total_component_number = 1
+        self.list_npassages = None
 
     def hide_text_annotation(self):
         """
@@ -991,7 +993,6 @@ class Turbosurfaces:
         Input: list of numbers
         """
         ret_value = True
-
         for i_component, component in enumerate(self.component_list):
             inlet_part = self.inlet.get(component, None)
             if inlet_part:
@@ -1033,7 +1034,7 @@ class Turbosurfaces:
                 if isinstance(self.ensight, ModuleType):
                     return False, component, "Number of 360 passages on fluid"
                 raise RuntimeError(f"Cannot find fluid component {component}")
-
+        self.list_npassages = list_npassages
         return ret_value, None, ""
 
     def set_inlet_parts(self, part_dict={}):
@@ -2457,12 +2458,14 @@ class Turbosurfaces:
                 all_parts = [p for p in parts if p.CASENUMBER == current_case_id]
                 all_parts_for_component = []
                 for p in all_parts:
-                    turbo_split = p.ENS_TURBO_STAGE.split(",")
-                    p_component = turbo_split[0].replace(";", "")
-                    if len(turbo_split) > 1:
-                        if turbo_split[1].upper() in TURBO_TYPES:
-                            if p_component == cname:
+                    # A part can carry several "component,TYPE" entries separated by ";"
+                    # (e.g. ";A,INLET;A,FLUID"), so check each entry separately.
+                    for turbo_component in p.ENS_TURBO_STAGE.split(";"):
+                        turbo_split = turbo_component.split(",")
+                        if len(turbo_split) > 1 and turbo_split[1].upper() in TURBO_TYPES:
+                            if turbo_split[0] == cname:
                                 all_parts_for_component.append(p)
+                                break
                 if len(all_parts_for_component) > 0:
                     n_symmetry = max(
                         [
