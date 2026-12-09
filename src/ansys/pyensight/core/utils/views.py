@@ -362,6 +362,9 @@ class _Simba:
         part_obj = self.ensight.objs.core.PARTS.find(case_num, "CASENUMBER")
         part_obj = part_obj.find(part_name)[0]
         part_type = part_obj.PARTTYPE
+        simba_type = part_obj.METADATA.get("ENS_SIMBA_PART_TYPE")
+        if simba_type and simba_type == "turbosurfaces":
+            return f"results/locations/turbosurfaces/{part_name}"
         if part_type == self.ensight.objs.enums.PART_MODEL:
             return f"ens_cases/case_{case_num + 1}/model_parts/{part_name}"
         if part_type == self.ensight.objs.enums.PART_CLIP_PLANE:
@@ -376,9 +379,6 @@ class _Simba:
             return f"results/locations/vectors/{part_name}"
         if part_type == self.ensight.objs.enums.PART_PARTICLE_TRACE:
             return f"results/locations/streamlines/{part_name}"
-        simba_type = part_obj.METADATA.get("ENS_SIMBA_PART_TYPE")
-        if simba_type == "turbsourfaces":
-            return f"results/locations/turbosurfaces/{part_name}"
         return part_name
 
     @_logger_wrapper
