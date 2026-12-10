@@ -299,13 +299,23 @@ def test_calculate_mapped_differences_returns_frontend_fields():
             part.SELECTED = part.PARTNUMBER in selected
         return 0
 
-    evaluate_calls = []
+    calculator_calls = []
 
-    def evaluate(expression):
-        evaluate_calls.append(expression)
-        output_name = expression.split(" = ", 1)[0]
-        core.VARIABLES.append(Variable(output_name))
-        return 0
+    def casemapdiff(
+        source_parts,
+        case_number_to_map_from,
+        variable,
+        parts_to_map_from,
+        search_option,
+        output_varname,
+    ):
+        calculator_calls.append(output_varname)
+        assert [part.CASENUMBER for part in source_parts] == [1]
+        assert (case_number_to_map_from, variable) == (1, "Pressure")
+        assert (parts_to_map_from, search_option) == (0, 0)
+        created = Variable(output_varname)
+        core.VARIABLES.append(created)
+        return created
 
     core.selection = lambda _kind: SimpleNamespace(removechild=lambda record=0: select_parts([]))
     interface.case = SimpleNamespace(
@@ -319,8 +329,11 @@ def test_calculate_mapped_differences_returns_frontend_fields():
         current_step=current_step,
         update_to_current=update_to_current,
     )
-    interface.variables = SimpleNamespace(activate=lambda _name: 0, evaluate=evaluate)
+    interface.variables = SimpleNamespace(activate=lambda _name: 0)
     interface.part = SimpleNamespace(select_begin=select_parts)
+    interface.utils = SimpleNamespace(
+        variables=SimpleNamespace(calculator=SimpleNamespace(casemapdiff=casemapdiff))
+    )
 
     result = Multicase(interface).calculate_mapped_differences(
         0, [1], "Pressure", ["wall"], {0: 0, 1: 3}, output_prefix="Run", overwrite=True
@@ -348,21 +361,21 @@ def test_calculate_mapped_differences_returns_frontend_fields():
     assert first["results"][0]["reused"] is False
     created_name = first["results"][0]["difference_variable"]
     assert "Reuse" in created_name
-    calls_after_create = len(evaluate_calls)
+    calls_after_create = len(calculator_calls)
 
     second = reusable.calculate_mapped_differences(
         0, [1], "Pressure", ["wall"], {0: 0, 1: 3}, output_prefix="Run", reuse_existing=True
     )
     assert second["results"][0]["difference_variable"] == created_name
     assert second["results"][0]["reused"] is True
-    assert len(evaluate_calls) == calls_after_create
+    assert len(calculator_calls) == calls_after_create
 
     different_parts = reusable.calculate_mapped_differences(
         0, [1], "Pressure", ["inlet"], {0: 0, 1: 3}, output_prefix="Run", reuse_existing=True
     )
     assert different_parts["results"][0]["difference_variable"] != created_name
     assert different_parts["results"][0]["reused"] is False
-    assert len(evaluate_calls) == calls_after_create + 1
+    assert len(calculator_calls) == calls_after_create + 1
 
 
 def test_finite_array_helpers_and_output_names():

@@ -101,9 +101,14 @@ Python dictionaries/lists so desktop and web frontends can render the same data.
 # */
 import hashlib
 import json
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
+
+try:
+    import ensight
+except ImportError:
+    from ansys.api.pyensight import ensight_api
 
 
 class Multicase:
@@ -119,7 +124,7 @@ class Multicase:
     # EnSight truncates longer variable names (MXVARIABLEDESC - 1), so lookups would fail.
     MAX_VARIABLE_NAME_LENGTH = 49
 
-    def __init__(self, interface: Any):
+    def __init__(self, interface: Union["ensight_api.ensight", "ensight"]):
         self._ensight = interface
         self._case_steps: Dict[int, int] = {}
 
@@ -395,7 +400,6 @@ class Multicase:
                     self._ensight.variables.activate(variable_name)
                     self._ensight.solution_time.update_to_current()
                     parts = self._parts_for_case(number, part_names)
-                    self._ensight.part.select_begin([int(part.PARTNUMBER) for part in parts])
                     reused = reuse_existing and output_name in existing_variables
                     if reused:
                         difference = existing_variables[output_name]
@@ -534,7 +538,6 @@ class Multicase:
                         self._ensight.variables.activate(variable_name)
                         self._ensight.solution_time.update_to_current()
                         parts = self._parts_for_case(target, part_names)
-                        self._ensight.part.select_begin([int(part.PARTNUMBER) for part in parts])
                         diff = self._create_case_map_difference(
                             variable_name, baseline, parts, planned[(variable_name, target)]
                         )
@@ -753,17 +756,18 @@ class Multicase:
     def _create_case_map_difference(
         self, variable_name: str, baseline_case_number: int, parts: Sequence[Any], output_name: str
     ) -> Any:
-        ensight = self._ensight
-        ensight.part.select_begin([int(part.PARTNUMBER) for part in parts])
-        # Last two args: 0 = global search of baseline parts, 0 = search only (no nearest fallback).
-        expression = (
-            f"{output_name} = CaseMapDiff(plist,{int(baseline_case_number) + 1},"
-            f"{variable_name},0,0)"
+        # 0 = global search of baseline parts, 0 = search only (no nearest-value fallback).
+        difference = self._ensight.utils.variables.calculator.casemapdiff(
+            list(parts),
+            int(baseline_case_number) + 1,
+            variable_name,
+            parts_to_map_from=0,
+            search_option=0,
+            output_varname=output_name,
         )
-        status = ensight.variables.evaluate(expression)
-        if status not in (None, 0):
-            raise RuntimeError(f"EnSight calculator rejected {output_name!r} (status {status}).")
-        return self._find_variable(output_name)
+        if not difference:
+            raise RuntimeError(f"EnSight calculator did not create {output_name!r}.")
+        return difference
 
     def _part_extrema(self, variable: Any, parts: Sequence[Any]) -> List[Dict[str, Any]]:
         rows = []
