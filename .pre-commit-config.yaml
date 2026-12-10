@@ -1,31 +1,31 @@
 repos:
 
 - repo: https://github.com/psf/black
-  rev: 26.3.1
+  rev: 258e7dbf348bc23cb70b8cdf693481c04634ebcc  # frozen: 26.10.1
   hooks:
   - id: black
 
 - repo: https://github.com/pycqa/isort
-  rev: 5.12.0
+  rev: eb62da318ea543b82340f3d0a52bc0509c7e626e  # frozen: 10.0.0b3
   hooks:
   - id: isort
 
 - repo: https://github.com/PyCQA/flake8
-  rev: 7.3.0
+  rev: 960c1d286190804104f7255b97da034446fdaac3  # frozen: 7.5.0
   hooks:
   - id: flake8
     additional_dependencies:
     - pyflakes>=3.0.0
 
 - repo: https://github.com/codespell-project/codespell
-  rev: v2.3.0
+  rev: 57b21406f092110c18776e39b0bda50d37c945c8  # frozen: v2.4.3
   hooks:
   - id: codespell
     additional_dependencies: ["tomli"]
     args: ["--toml", "pyproject.toml", "--ignore-words", "./doc/styles/config/vocabularies/ANSYS/accept.txt"]
 
 - repo: https://github.com/PyCQA/bandit
-  rev: 1.7.5
+  rev: 92ae8b82fb422a639f0ed8d99e96cea769594e08  # frozen: 1.9.4
   hooks:
   - id: bandit
     args:
@@ -38,13 +38,13 @@ repos:
     additional_dependencies: [pbr]
 
 - repo: https://github.com/pre-commit/mirrors-mypy
-  rev: v1.19.0
+  rev: ad26ebfa797fcb9b8f83275937c1c1d6e126719c  # frozen: v2.4.1
   hooks:
   - id: mypy
     exclude: tests/|doc/|src/ansys/pyensight/core/exts/|exts/
 
 - repo: https://github.com/pre-commit/pre-commit-hooks
-  rev: v4.4.0
+  rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
   hooks:
   - id: check-merge-conflict
   - id: debug-statements
@@ -55,7 +55,7 @@ repos:
   - id: check-case-conflict
 
 - repo: https://github.com/ansys/pre-commit-hooks
-  rev: v0.5.2
+  rev: 5040e1fffc2867225e12b55a15e11d207663f1a6  # frozen: v0.8.4
   hooks:
   - id: add-license-headers
     args:
