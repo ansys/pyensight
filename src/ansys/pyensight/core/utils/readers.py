@@ -33,6 +33,8 @@ from types import ModuleType
 from typing import Optional, Tuple, Union
 import uuid
 
+from ansys.pyensight.core.utils.multicase import Multicase
+
 try:
     import ensight
 except ImportError:
@@ -45,11 +47,17 @@ class Readers:
     def __init__(self, interface: Union["ensight_api.ensight", "ensight"]):
         self._ensight = interface
         self._dvs = DVS(self._ensight)
+        self._multicase = Multicase(self._ensight)
 
     @property
     def dvs(self) -> "DVS":
         """The ensight interface"""
         return self._dvs
+
+    @property
+    def multicase(self) -> Multicase:
+        """Access Qt-free utilities for comparing loaded cases."""
+        return self._multicase
 
 
 class DVS:
