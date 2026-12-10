@@ -1124,7 +1124,7 @@ class Session:
 
         Close the current session and its gRPC connection.
         """
-        if not self._already_closed:
+        if hasattr(self, "_already_closed") and not self._already_closed:
             self._already_closed = True
             if self._launcher and self._halt_ensight_on_close:
                 self._launcher.close(self)
