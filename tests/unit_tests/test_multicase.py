@@ -27,12 +27,12 @@ variables, commands, field values, and CaseMapDiff evaluation are replaced by
 in-memory fakes, so results are exact and checks cover logic, not mapping
 accuracy. Live EnSight/SoS validation is a separate, manually run test.
 """
+
 from types import SimpleNamespace
 
+from ansys.pyensight.core.utils.multicase import Multicase
 import numpy as np
 import pytest
-
-from ansys.pyensight.core.utils.multicase import Multicase
 
 
 def _make_case(number, name, active=True, time_values=((0, 0.0), (3, 1.5))):
@@ -107,11 +107,13 @@ def test_discovery_and_common_entities():
 
 
 def test_case_step_cache_validates_ids():
-    utility = Multicase(_interface(
-        [_make_case(0, "Baseline"), _make_case(1, "Target")],
-        [_make_part(1, 0, "wall"), _make_part(2, 1, "wall")],
-        [],
-    ))
+    utility = Multicase(
+        _interface(
+            [_make_case(0, "Baseline"), _make_case(1, "Target")],
+            [_make_part(1, 0, "wall"), _make_part(2, 1, "wall")],
+            [],
+        )
+    )
 
     assert utility.get_case_step(0) == 0
     assert utility.set_case_step(0, 3) == 3
@@ -122,9 +124,10 @@ def test_case_step_cache_validates_ids():
         {"step_id": 0, "physical_time": 0.0},
         {"step_id": 3, "physical_time": 1.5},
     ]
-    assert utility.get_difference_variable_name(
-        "Pressure", 0, 1, {0: 3, 1: 0}, "Run A"
-    ) == "MapDiff_Run_A_Pressure_C1S3_C2S0"
+    assert (
+        utility.get_difference_variable_name("Pressure", 0, 1, {0: 3, 1: 0}, "Run A")
+        == "MapDiff_Run_A_Pressure_C1S3_C2S0"
+    )
     long_name = utility.get_difference_variable_name(
         "temperature_elemental", 0, 1, {0: 3, 1: 0}, "RemoteStats"
     )
@@ -148,9 +151,10 @@ def test_filter_parts_by_tolerance():
     ]
 
     assert utility.filter_parts_by_tolerance(records, "Pressure", "max_abs", 0.1) == ["wall"]
-    assert utility.filter_parts_by_tolerance(
-        records, "Pressure", "max_abs", 0.0
-    ) == ["inlet", "wall"]
+    assert utility.filter_parts_by_tolerance(records, "Pressure", "max_abs", 0.0) == [
+        "inlet",
+        "wall",
+    ]
     with pytest.raises(ValueError, match="Metric"):
         utility.filter_parts_by_tolerance(records, "Pressure", "unknown", 0.1)
     with pytest.raises(ValueError, match="non-negative"):
@@ -303,9 +307,7 @@ def test_calculate_mapped_differences_returns_frontend_fields():
         core.VARIABLES.append(Variable(output_name))
         return 0
 
-    core.selection = lambda _kind: SimpleNamespace(
-        removechild=lambda record=0: select_parts([])
-    )
+    core.selection = lambda _kind: SimpleNamespace(removechild=lambda record=0: select_parts([]))
     interface.case = SimpleNamespace(
         select=select_case,
         update_with_timechange=lambda _command: 0,

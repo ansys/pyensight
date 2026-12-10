@@ -26,6 +26,7 @@ The utility accepts either the in-process EnSight module or PyEnSight's remote
 ``Session.ensight`` interface. It performs comparisons and returns ordinary
 Python dictionaries/lists so desktop and web frontends can render the same data.
 """
+
 # /*
 # Web / frontend integration contract
 # -----------------------------------
@@ -151,13 +152,15 @@ class Multicase:
             steps = self._case_time_steps(case)
             if steps and number not in self._case_steps:
                 self._case_steps[number] = steps[0]["step_id"]
-            cases.append({
-                "case_number": number,
-                "case_id": f"case_{number + 1}",
-                "name": str(case.DESCRIPTION),
-                "part_count": part_counts[number],
-                "time_steps": steps,
-            })
+            cases.append(
+                {
+                    "case_number": number,
+                    "case_id": f"case_{number + 1}",
+                    "name": str(case.DESCRIPTION),
+                    "part_count": part_counts[number],
+                    "time_steps": steps,
+                }
+            )
         return cases
 
     def get_common_parts(self, case_numbers: Sequence[int]) -> Dict[str, List[str]]:
@@ -304,17 +307,19 @@ class Multicase:
                 parts = self._parts_for_case(number, part_names)
                 variable = self._find_variable(variable_name)
                 per_part = self._part_extrema(variable, parts)
-                results.append({
-                    "case_number": number,
-                    "case_id": f"case_{number + 1}",
-                    "case_name": str(case.DESCRIPTION),
-                    "step_id": step_id,
-                    "physical_time": self._physical_time(case, step_id),
-                    "variable": variable_name,
-                    "minimum": min(item["minimum"] for item in per_part),
-                    "maximum": max(item["maximum"] for item in per_part),
-                    "parts": per_part,
-                })
+                results.append(
+                    {
+                        "case_number": number,
+                        "case_id": f"case_{number + 1}",
+                        "case_name": str(case.DESCRIPTION),
+                        "step_id": step_id,
+                        "physical_time": self._physical_time(case, step_id),
+                        "variable": variable_name,
+                        "minimum": min(item["minimum"] for item in per_part),
+                        "maximum": max(item["maximum"] for item in per_part),
+                        "parts": per_part,
+                    }
+                )
         finally:
             self._restore_time_state(time_state)
             self._restore_part_selection(selected_before)
@@ -365,8 +370,7 @@ class Multicase:
             for number in targets
         }
         existing_variables = {
-            str(variable.DESCRIPTION): variable
-            for variable in self._ensight.objs.core.VARIABLES
+            str(variable.DESCRIPTION): variable for variable in self._ensight.objs.core.VARIABLES
         }
         existing = set(existing_variables)
         collisions = sorted(set(planned.values()).intersection(existing))
@@ -400,33 +404,37 @@ class Multicase:
                             variable_name, baseline, parts, output_name
                         )
                     per_part = self._part_extrema(difference, parts)
-                    results.append({
-                        "baseline_case_number": baseline,
-                        "baseline_case_id": f"case_{baseline + 1}",
-                        "baseline_case_name": str(case_by_number[baseline].DESCRIPTION),
-                        "target_case_number": number,
-                        "target_case_id": f"case_{number + 1}",
-                        "target_case_name": str(case.DESCRIPTION),
-                        "baseline_step_id": self._requested_step(baseline, case_steps),
-                        "target_step_id": step_id,
-                        "baseline_physical_time": self._physical_time(
-                            case_by_number[baseline], self._requested_step(baseline, case_steps)
-                        ),
-                        "target_physical_time": self._physical_time(case, step_id),
-                        "variable": variable_name,
-                        "difference_variable": str(difference.DESCRIPTION),
-                        "reused": reused,
-                        "minimum": min(item["minimum"] for item in per_part),
-                        "maximum": max(item["maximum"] for item in per_part),
-                        "parts": per_part,
-                    })
+                    results.append(
+                        {
+                            "baseline_case_number": baseline,
+                            "baseline_case_id": f"case_{baseline + 1}",
+                            "baseline_case_name": str(case_by_number[baseline].DESCRIPTION),
+                            "target_case_number": number,
+                            "target_case_id": f"case_{number + 1}",
+                            "target_case_name": str(case.DESCRIPTION),
+                            "baseline_step_id": self._requested_step(baseline, case_steps),
+                            "target_step_id": step_id,
+                            "baseline_physical_time": self._physical_time(
+                                case_by_number[baseline], self._requested_step(baseline, case_steps)
+                            ),
+                            "target_physical_time": self._physical_time(case, step_id),
+                            "variable": variable_name,
+                            "difference_variable": str(difference.DESCRIPTION),
+                            "reused": reused,
+                            "minimum": min(item["minimum"] for item in per_part),
+                            "maximum": max(item["maximum"] for item in per_part),
+                            "parts": per_part,
+                        }
+                    )
                 except Exception as exc:
-                    skipped.append({
-                        "target_case_number": number,
-                        "target_case_id": f"case_{number + 1}",
-                        "difference_variable": output_name,
-                        "reason": str(exc),
-                    })
+                    skipped.append(
+                        {
+                            "target_case_number": number,
+                            "target_case_id": f"case_{number + 1}",
+                            "difference_variable": output_name,
+                            "reason": str(exc),
+                        }
+                    )
         finally:
             self._restore_time_state(time_state)
             self._restore_part_selection(selected_before)
@@ -515,7 +523,7 @@ class Multicase:
         selected_before = self._selected_part_numbers()
         time_state = self._snapshot_time_state()
         results: List[Dict[str, Any]] = []
-        skipped: List[Dict[str, str]] = []
+        skipped: List[Dict[str, Any]] = []
         try:
             for target in targets:
                 case = case_by_number[target]
@@ -541,38 +549,42 @@ class Multicase:
                             minimum = float(samples.min())
                             maximum = float(samples.max())
                             variance = float(samples.var())
-                            pair_results.append({
+                            pair_results.append(
+                                {
+                                    "variable": variable_name,
+                                    "target_case_number": target,
+                                    "target_case_id": f"case_{target + 1}",
+                                    "target_case_name": str(case.DESCRIPTION),
+                                    "baseline_case_name": str(case_by_number[baseline].DESCRIPTION),
+                                    "part": str(part.DESCRIPTION),
+                                    "difference_variable": str(diff.DESCRIPTION),
+                                    "minimum": minimum,
+                                    "maximum": maximum,
+                                    "mean": float(samples.mean()),
+                                    "variance": variance,
+                                    "stddev": float(np.sqrt(max(variance, 0.0))),
+                                    "max_abs": max(abs(minimum), abs(maximum)),
+                                    "sample_count": int(samples.size),
+                                    "baseline_step_id": self._requested_step(baseline, case_steps),
+                                    "target_step_id": step_id,
+                                    "baseline_physical_time": self._physical_time(
+                                        case_by_number[baseline],
+                                        self._requested_step(baseline, case_steps),
+                                    ),
+                                    "target_physical_time": self._physical_time(case, step_id),
+                                }
+                            )
+                        results.extend(pair_results)
+                    except Exception as exc:
+                        skipped.append(
+                            {
                                 "variable": variable_name,
                                 "target_case_number": target,
                                 "target_case_id": f"case_{target + 1}",
-                                "target_case_name": str(case.DESCRIPTION),
-                                "baseline_case_name": str(case_by_number[baseline].DESCRIPTION),
-                                "part": str(part.DESCRIPTION),
-                                "difference_variable": str(diff.DESCRIPTION),
-                                "minimum": minimum,
-                                "maximum": maximum,
-                                "mean": float(samples.mean()),
-                                "variance": variance,
-                                "stddev": float(np.sqrt(max(variance, 0.0))),
-                                "max_abs": max(abs(minimum), abs(maximum)),
-                                "sample_count": int(samples.size),
-                                "baseline_step_id": self._requested_step(baseline, case_steps),
-                                "target_step_id": step_id,
-                                "baseline_physical_time": self._physical_time(
-                                    case_by_number[baseline],
-                                    self._requested_step(baseline, case_steps),
-                                ),
-                                "target_physical_time": self._physical_time(case, step_id),
-                            })
-                        results.extend(pair_results)
-                    except Exception as exc:
-                        skipped.append({
-                            "variable": variable_name,
-                            "target_case_number": target,
-                            "target_case_id": f"case_{target + 1}",
-                            "difference_variable": planned[(variable_name, target)],
-                            "reason": str(exc),
-                        })
+                                "difference_variable": planned[(variable_name, target)],
+                                "reason": str(exc),
+                            }
+                        )
         finally:
             self._restore_time_state(time_state)
             self._restore_part_selection(selected_before)
@@ -632,7 +644,8 @@ class Multicase:
     def _active_nonempty_cases(self) -> List[Any]:
         part_case_numbers = {int(part.CASENUMBER) for part in self._ensight.objs.core.PARTS}
         return [
-            case for case in self._ensight.objs.core.CASES
+            case
+            for case in self._ensight.objs.core.CASES
             if getattr(case, "ACTIVE", False) and self._case_number(case) in part_case_numbers
         ]
 
@@ -645,7 +658,8 @@ class Multicase:
 
     def _find_variable(self, variable_name: str) -> Any:
         matches = [
-            variable for variable in self._ensight.objs.core.VARIABLES
+            variable
+            for variable in self._ensight.objs.core.VARIABLES
             if str(variable.DESCRIPTION) == variable_name
         ]
         if len(matches) != 1:
@@ -659,7 +673,8 @@ class Multicase:
     def _parts_for_case(self, case_number: int, part_names: Sequence[str]) -> List[Any]:
         wanted = {str(name) for name in part_names}
         parts = [
-            part for part in self._ensight.objs.core.PARTS
+            part
+            for part in self._ensight.objs.core.PARTS
             if int(part.CASENUMBER) == int(case_number) and str(part.DESCRIPTION) in wanted
         ]
         counts: Dict[str, int] = {}
@@ -687,8 +702,10 @@ class Multicase:
             raise ValueError(f"No TIMEVALUES are available for case {case.DESCRIPTION!r}.")
         if case_steps is not None and int(case_number) in case_steps:
             return self.set_case_step(case_number, int(case_steps[int(case_number)]))
-        if case_steps is not None and str(int(case_number)) in case_steps:
-            return self.set_case_step(case_number, int(case_steps[str(int(case_number))]))
+        # JSON request bodies (web frontend) deliver case_steps with string keys.
+        string_keyed: Dict[Any, Any] = dict(case_steps or {})
+        if str(int(case_number)) in string_keyed:
+            return self.set_case_step(case_number, int(string_keyed[str(int(case_number))]))
         return self.get_case_step(case_number)
 
     def _requested_step(self, case_number: int, case_steps: Optional[Dict[int, int]]) -> int:
@@ -758,13 +775,15 @@ class Multicase:
                 raise RuntimeError(
                     f"No finite {variable.DESCRIPTION!r} values for part {part.DESCRIPTION!r}."
                 )
-            rows.append({
-                "part_number": int(part.PARTNUMBER),
-                "part": str(part.DESCRIPTION),
-                "minimum": float(samples.min()),
-                "maximum": float(samples.max()),
-                "sample_count": int(samples.size),
-            })
+            rows.append(
+                {
+                    "part_number": int(part.PARTNUMBER),
+                    "part": str(part.DESCRIPTION),
+                    "minimum": float(samples.min()),
+                    "maximum": float(samples.max()),
+                    "sample_count": int(samples.size),
+                }
+            )
         if not rows:
             raise ValueError("No parts were selected for calculation.")
         return rows
@@ -798,7 +817,9 @@ class Multicase:
             variable = f"{prefix}_{variable}"
         baseline_step = self._requested_step(baseline_number, case_steps)
         target_step = self._requested_step(target_number, case_steps)
-        suffix = f"_C{int(baseline_number) + 1}S{baseline_step}_C{int(target_number) + 1}S{target_step}"
+        suffix = (
+            f"_C{int(baseline_number) + 1}S{baseline_step}_C{int(target_number) + 1}S{target_step}"
+        )
         name = f"MapDiff_{variable}{suffix}"
         if len(name) <= self.MAX_VARIABLE_NAME_LENGTH:
             return name
@@ -808,7 +829,8 @@ class Multicase:
 
     def _selected_part_numbers(self) -> List[int]:
         return [
-            int(part.PARTNUMBER) for part in self._ensight.objs.core.PARTS
+            int(part.PARTNUMBER)
+            for part in self._ensight.objs.core.PARTS
             if getattr(part, "SELECTED", False)
         ]
 
