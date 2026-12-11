@@ -108,12 +108,13 @@ class DVS(dvs_base):
             4: self.ELEMTYPE_QUADRANGLE,
         }
         self._total_ranks = 0
-        if hasattr(self._session._launcher, "_install_path"):
-            self._temp_cache = tempfile.TemporaryDirectory(prefix="pyensight_dvs")
-            os.mkdir(os.path.join(self._temp_cache.name, "dvs_cache"))
-            self._cache_folder: str = os.path.join(self._temp_cache.name, "dvs_cache")
-        else:
-            self._cache_folder = "/home/ensight/dvs_cache"
+        if self.session:
+            if hasattr(self._session._launcher, "_install_path"):
+                self._temp_cache = tempfile.TemporaryDirectory(prefix="pyensight_dvs")
+                os.mkdir(os.path.join(self._temp_cache.name, "dvs_cache"))
+                self._cache_folder: str = os.path.join(self._temp_cache.name, "dvs_cache")
+            else:
+                self._cache_folder = "/home/ensight/dvs_cache"
         self._dataset_name: Optional[str] = None
         self._secret_key: Optional[str] = None
 
@@ -291,7 +292,9 @@ class DVS(dvs_base):
         transport_string = "null" if transport == 0 else "grpc"
         uri = f"{transport_string}://"
         grpc = transport == self.DVS_GRPC_TRANSPORT
-        options = {"CACHE_URI": f"hdf5:///{pathlib.Path(self._cache_folder).as_posix()}"}
+        options = {}
+        if self._cache_folder:
+            options["CACHE_URI"] = f"hdf5:///{pathlib.Path(self._cache_folder).as_posix()}"
         if grpc:
             uri += "127.0.0.1:0"
             options.update(
