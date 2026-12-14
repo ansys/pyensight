@@ -581,13 +581,18 @@ class DockerLauncher(Launcher):
                     )
                 # logging.debug(f"_container = {str(self._container)}\n")
         logging.debug("Container started.\n")
-        self._has_grpc_changes, internal_version = self._grpc_version_check()
-        if not self._has_grpc_changes:
-            warnings.warn(GRPC_WARNING_MESSAGE)
-        if int(internal_version) < 271:
-            self._liben_rest = False
+        avoid_grpc_check = os.environ.get("PYENSIGHT_DOCKER_AVOID_GRPC_CHECK")
+        if not avoid_grpc_check:
+            self._has_grpc_changes, internal_version = self._grpc_version_check()
+            if not self._has_grpc_changes:
+                warnings.warn(GRPC_WARNING_MESSAGE)
+            if int(internal_version) < 271:
+                self._liben_rest = False
+            else:
+                self._enable_rest_api = True
         else:
             self._enable_rest_api = True
+            self._has_grpc_changes = True
         return self.connect()
 
     def _list_ansys_versions_from_image(self) -> List[str]:
