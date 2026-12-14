@@ -118,9 +118,9 @@ def _iter_tar_members_from_stream(stream_iter):
                 return n
             return 0
 
-        def close(self, session):
+        def close(self):
             self._closed = True
-            super().close(session)
+            super().close()
 
     gen_reader = _GenReader(stream_iter)
     # Tarfile in stream mode; yields members one-by-one
@@ -160,12 +160,8 @@ def find_ansys_version_dir(container) -> str:
         # Close the streaming reader to avoid pulling the remainder of the archive
         try:
             tf.close()
-        except Exception:
-            pass
-        try:
+        finally:
             gen_reader.close()
-        except Exception:
-            pass
 
     return version_dir
 

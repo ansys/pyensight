@@ -20,15 +20,57 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+import io
 import logging
 import os
+import tarfile
 from unittest import mock
 
 import ansys
 from ansys.pyensight.core import DockerLauncher, enshell_grpc
 from ansys.pyensight.core.common import get_host_port
+from ansys.pyensight.core.dockerlauncher import (
+    _iter_tar_members_from_stream,
+    find_ansys_version_dir,
+)
 import docker
 import pytest
+
+
+def test_stream_reader_close():
+    archive = io.BytesIO()
+    with tarfile.open(fileobj=archive, mode="w"):
+        pass
+
+    tf, reader = _iter_tar_members_from_stream(iter([archive.getvalue()]))
+    tf.close()
+    reader.close()
+    assert reader.closed
+    reader.close()
+
+
+@pytest.mark.parametrize(
+    ("member_name", "expected"),
+    [("ansys_inc/v251/CEI/BUILDINFO.txt", "v251"), ("other", "")],
+)
+def test_find_ansys_version_dir_closes_reader(mocker, member_name, expected):
+    archive = io.BytesIO()
+    with tarfile.open(fileobj=archive, mode="w") as tf:
+        member = tarfile.TarInfo(member_name)
+        member.size = 32768
+        tf.addfile(member, io.BytesIO(b"x" * member.size))
+
+    data = archive.getvalue()
+    chunks = [data[i : i + 10240] for i in range(0, len(data), 10240)]
+    stream = iter(chunks)
+    container = mock.Mock()
+    container.get_archive.return_value = (stream, {})
+    reader_spy = mocker.spy(ansys.pyensight.core.dockerlauncher, "_iter_tar_members_from_stream")
+
+    assert find_ansys_version_dir(container) == expected
+    assert reader_spy.spy_return[1].closed
+    if expected:
+        assert next(stream, None) is not None
 
 
 def test_start(mocker, capsys, caplog, enshell_mock, tmpdir):
