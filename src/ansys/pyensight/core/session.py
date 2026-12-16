@@ -1308,6 +1308,99 @@ class Session:
             if self.cmd(cmd) != 0:
                 raise RuntimeError("Unable to load the dataset.")
 
+    def load_data2(
+        self,
+        data_file: str,
+        result_file: Optional[str] = None,
+        file_format: Optional[str] = None,
+        reader_options: Optional[dict] = None,
+        new_case: bool = False,
+        representation: str = "3D_feature_2D_full",
+        monitor_new_timesteps: str = MONITOR_NEW_TIMESTEPS_OFF,
+        replace_specific_case: Optional[str] = None,
+    ) -> None:
+        """Load a dataset into the EnSight instance.
+
+        Load the data from a given file into EnSight. The new data
+        replaces any currently loaded data in the session.
+
+        Parameters
+        ----------
+        data_file : str
+            Name of the data file to load.
+        result_file : str, optional
+            Name of the second data file for dual-file datasets.
+        file_format : str, optional
+            Name of the EnSight reader to use. The default is ``None``,
+            in which case EnSight selects a reader.
+        reader_options : dict, optional
+            Dictionary of reader-specific option-value pairs that can be used
+            to customize the reader behavior. The default is ``None``.
+        new_case : bool, optional
+            Whether to load the dataset in another case. The default is ``False``,
+            in which case the dataset replaces the one (if any) loaded in the existing
+            current case.
+        representation : str, optional
+            Default representation for the parts loaded. The default is
+            ``"3D_feature_2D_full"``.
+        monitor_new_timesteps: str, optional
+            Defaulted to off, if changed EnSight will monitor for new timesteps.
+            The allowed values are MONITOR_NEW_TIMESTEPS_OFF, MONITOR_NEW_TIMESTEPS_STAY_AT_CURRENT
+            and MONITOR_NEW_TIMESTEPS_JUMP_TO_END
+
+        Raises
+        ------
+        RuntimeError
+            If EnSight cannot guess the file format or an error occurs while the
+            data is being read.
+
+        Examples
+        --------
+        >>> from ansys.pyensight.core import LocalLauncher
+        >>> session = LocalLauncher().start()
+        >>> session.load_data('D:\\data\\CFX\\example_data.res')
+
+        """
+        self._establish_connection()
+        # what application are we talking to?
+        target = self.cmd("ensight.version('product').lower()")
+        if target == "envision":
+            cmd = f'ensight.objs.core.replace_data(r"""{data_file}""")'
+            if self.cmd(cmd) != 0:
+                raise RuntimeError("Unable to load the dataset.")
+            return
+
+        # we're talking to EnSight
+        
+        cmd_options = ""
+        if result_file:
+            cmd_options += f', result_file="{result_file}"'
+        if file_format:
+            cmd_options += f', file_format="{file_format}"'
+        if representation:
+            cmd_options += f', default_element_representation="{representation}"'
+        if monitor_new_timesteps:
+            # FIXME: is monitor_new_timesteps being parsed correctly given input values?
+            monitor_value = "off"
+            if monitor_new_timesteps == "MONITOR_NEW_TIMESTEPS_OFF":
+                monitor_value = "off"
+            elif monitor_new_timesteps == "MONITOR_NEW_TIMESTEPS_STAY_AT_CURRENT":
+                monitor_value = "stay_at_current"
+            elif monitor_new_timesteps == "MONITOR_NEW_TIMESTEPS_STAY_AT_END":
+                monitor_value = "stay_at_end"
+            cmd_options += f', monitor_new_timesteps="{monitor_value}"'
+        if reader_options:
+            # FIXME: reader_options is already a dict in proper format
+            # how to pass it via self.cmd() ??
+
+        if new_case:
+          cmd = f'ensight.objs.core.add_data(r"""{data_file}"""{cmd_options})'
+        else:
+          cmd = f'ensight.objs.core.replace_data(r"""{data_file}"""{cmd_options})'
+          
+        if self.cmd(cmd) != 0:
+            raise RuntimeError("Unable to replace the dataset.")
+
     def download_pyansys_example(
         self,
         filename: str,
