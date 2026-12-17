@@ -63,6 +63,13 @@ class Turbosurfaces:
         self._turbo_part_match: Dict[str, List[str]] = {}  # used by the extension
         self.total_component_number = 1
         self.list_npassages = None
+        self.fluid_parts_values: Dict[str, List["ENS_PART"]] = {}
+        self.inlet_parts_values: Dict[str, List["ENS_PART"]] = {}
+        self.outlet_parts_values: Dict[str, List["ENS_PART"]] = {}
+        self.hub_parts_values: Dict[str, List["ENS_PART"]] = {}
+        self.shroud_parts_values: Dict[str, List["ENS_PART"]] = {}
+        self.total_component_number = 1
+        self.init_ready = False
 
     def hide_text_annotation(self):
         """
@@ -2282,18 +2289,18 @@ class Turbosurfaces:
                     for i_type in TURBO_TYPES:
                         if component_type == i_type:
                             lparts_turbo_types[p_component_name][i_type] = [p]
-        inlet_parts_values = {}
-        outlet_parts_values = {}
-        shroud_parts_values = {}
-        hub_parts_values = {}
-        fluid_parts_values = {}
-        total_component_number = 1
+        self.inlet_parts_values = {}
+        self.outlet_parts_values = {}
+        self.shroud_parts_values = {}
+        self.hub_parts_values = {}
+        self.fluid_parts_values = {}
+        self.total_component_number = 1
         for component_name in self.component_list:
-            inlet_parts_values[component_name] = list()
-            outlet_parts_values[component_name] = list()
-            shroud_parts_values[component_name] = list()
-            hub_parts_values[component_name] = list()
-            fluid_parts_values[component_name] = list()
+            self.inlet_parts_values[component_name] = list()
+            self.outlet_parts_values[component_name] = list()
+            self.shroud_parts_values[component_name] = list()
+            self.hub_parts_values[component_name] = list()
+            self.fluid_parts_values[component_name] = list()
         # If no parts had a component set on it, then set total number of components to one and return
         # Skip all the section on matching the parts with the turbo type
         empty_turbo = True
@@ -2301,15 +2308,7 @@ class Turbosurfaces:
             if len(k) > 0:
                 empty_turbo = False
         if empty_turbo:
-            total_component_number = 1
-            return {
-                "total_component_number": total_component_number,
-                "outlet_parts_values": outlet_parts_values,
-                "inlet_parts_values": inlet_parts_values,
-                "shroud_parts_values": shroud_parts_values,
-                "hub_parts_values": hub_parts_values,
-                "fluid_parts_values": fluid_parts_values,
-            }
+            self.total_component_number = 1
         # Copy the metadata from the LPART onto the PART for all available PARTs in the current case
         # Use that information to fill in the self.*_parts_values dictionaries
         # Store parts that could be outlets to use later. See next loop
@@ -2344,66 +2343,78 @@ class Turbosurfaces:
                     if len(turbo_component.split(",")) == 2:
                         component_type = turbo_component.split(",")[1]
                         if component_type == "INLET":
-                            if turbo_component.split(",")[0] not in inlet_parts_values:
-                                inlet_parts_values[turbo_component.split(",")[0]] = [p]
+                            if turbo_component.split(",")[0] not in self.inlet_parts_values:
+                                self.inlet_parts_values[turbo_component.split(",")[0]] = [p]
                             else:
-                                inlet_parts_values[turbo_component.split(",")[0]].append(p)
+                                self.inlet_parts_values[turbo_component.split(",")[0]].append(p)
                             # If the part is a merged part, check if its parent parts are already
                             # in the dictionary and if yes, remove them
                             if p.SOURCES:
                                 for orig_p in p.SOURCES:
-                                    if orig_p in inlet_parts_values[turbo_component.split(",")[0]]:
-                                        inlet_parts_values[turbo_component.split(",")[0]].remove(
-                                            orig_p
-                                        )
+                                    if (
+                                        orig_p
+                                        in self.inlet_parts_values[turbo_component.split(",")[0]]
+                                    ):
+                                        self.inlet_parts_values[
+                                            turbo_component.split(",")[0]
+                                        ].remove(orig_p)
                                         orig_p.setmetatag("ENS_TURBO_STAGE", "")
                         elif component_type == "OUTLET":
-                            if turbo_component.split(",")[0] not in outlet_parts_values:
-                                outlet_parts_values[turbo_component.split(",")[0]] = [p]
+                            if turbo_component.split(",")[0] not in self.outlet_parts_values:
+                                self.outlet_parts_values[turbo_component.split(",")[0]] = [p]
                             else:
-                                outlet_parts_values[turbo_component.split(",")[0]].append(p)
+                                self.outlet_parts_values[turbo_component.split(",")[0]].append(p)
                             # If the part is a merged part, check if its parent parts are already
                             # in the dictionary and if yes, remove them
                             if p.SOURCES:
                                 for orig_p in p.SOURCES:
-                                    if orig_p in outlet_parts_values[turbo_component.split(",")[0]]:
-                                        outlet_parts_values[turbo_component.split(",")[0]].remove(
-                                            orig_p
-                                        )
+                                    if (
+                                        orig_p
+                                        in self.outlet_parts_values[turbo_component.split(",")[0]]
+                                    ):
+                                        self.outlet_parts_values[
+                                            turbo_component.split(",")[0]
+                                        ].remove(orig_p)
                                         orig_p.setmetatag("ENS_TURBO_STAGE", "")
                         elif component_type == "HUB":
-                            if turbo_component.split(",")[0] not in hub_parts_values:
-                                hub_parts_values[turbo_component.split(",")[0]] = [p]
+                            if turbo_component.split(",")[0] not in self.hub_parts_values:
+                                self.hub_parts_values[turbo_component.split(",")[0]] = [p]
                             else:
-                                hub_parts_values[turbo_component.split(",")[0]].append(p)
+                                self.hub_parts_values[turbo_component.split(",")[0]].append(p)
                             # If the part is a merged part, check if its parent parts are already
                             # in the dictionary and if yes, remove them
                             if p.SOURCES:
                                 for orig_p in p.SOURCES:
-                                    if orig_p in hub_parts_values[turbo_component.split(",")[0]]:
-                                        hub_parts_values[turbo_component.split(",")[0]].remove(
+                                    if (
+                                        orig_p
+                                        in self.hub_parts_values[turbo_component.split(",")[0]]
+                                    ):
+                                        self.hub_parts_values[turbo_component.split(",")[0]].remove(
                                             orig_p
                                         )
                                         orig_p.setmetatag("ENS_TURBO_STAGE", "")
                         elif component_type == "SHROUD":
-                            if turbo_component.split(",")[0] not in shroud_parts_values:
-                                shroud_parts_values[turbo_component.split(",")[0]] = [p]
+                            if turbo_component.split(",")[0] not in self.shroud_parts_values:
+                                self.shroud_parts_values[turbo_component.split(",")[0]] = [p]
                             else:
-                                shroud_parts_values[turbo_component.split(",")[0]].append(p)
+                                self.shroud_parts_values[turbo_component.split(",")[0]].append(p)
                             # If the part is a merged part, check if its parent parts are already
                             # in the dictionary and if yes, remove them
                             if p.SOURCES:
                                 for orig_p in p.SOURCES:
-                                    if orig_p in shroud_parts_values[turbo_component.split(",")[0]]:
-                                        shroud_parts_values[turbo_component.split(",")[0]].remove(
-                                            orig_p
-                                        )
+                                    if (
+                                        orig_p
+                                        in self.shroud_parts_values[turbo_component.split(",")[0]]
+                                    ):
+                                        self.shroud_parts_values[
+                                            turbo_component.split(",")[0]
+                                        ].remove(orig_p)
                                         orig_p.setmetatag("ENS_TURBO_STAGE", "")
                         elif component_type == "FLUID":
-                            if turbo_component.split(",")[0] not in fluid_parts_values:
-                                fluid_parts_values[turbo_component.split(",")[0]] = [p]
+                            if turbo_component.split(",")[0] not in self.fluid_parts_values:
+                                self.fluid_parts_values[turbo_component.split(",")[0]] = [p]
                             else:
-                                fluid_parts_values[turbo_component.split(",")[0]].append(p)
+                                self.fluid_parts_values[turbo_component.split(",")[0]].append(p)
                         if (" Side 2" in p.DESCRIPTION) and ("Periodic" not in p.DESCRIPTION):
                             possible_outlets.append(p)
         # CFX specific fall back.
@@ -2417,23 +2428,15 @@ class Turbosurfaces:
             for turbo_component in p.ENS_TURBO_STAGE.split(";"):
                 if "to " in p.DESCRIPTION:
                     new_component = p.DESCRIPTION.split("to ")[1].replace(" Side 2", "")
-                    if new_component in outlet_parts_values.keys():
-                        if len(outlet_parts_values[new_component]) == 0:
-                            outlet_parts_values[new_component] = [p]
+                    if new_component in self.outlet_parts_values.keys():
+                        if len(self.outlet_parts_values[new_component]) == 0:
+                            self.outlet_parts_values[new_component] = [p]
         if use_ids:
-            outlet_parts_values = self.dict_part_to_id(outlet_parts_values)
-            inlet_parts_values = self.dict_part_to_id(inlet_parts_values)
-            hub_parts_values = self.dict_part_to_id(hub_parts_values)
-            shroud_parts_values = self.dict_part_to_id(shroud_parts_values)
-            fluid_parts_values = self.dict_part_to_id(fluid_parts_values)
-        return {
-            "total_component_number": total_component_number,
-            "outlet_parts_values": outlet_parts_values,
-            "inlet_parts_values": inlet_parts_values,
-            "shroud_parts_values": shroud_parts_values,
-            "hub_parts_values": hub_parts_values,
-            "fluid_parts_values": fluid_parts_values,
-        }
+            self.outlet_parts_values = self.dict_part_to_id(self.outlet_parts_values)
+            self.inlet_parts_values = self.dict_part_to_id(self.inlet_parts_values)
+            self.hub_parts_values = self.dict_part_to_id(self.hub_parts_values)
+            self.shroud_parts_values = self.dict_part_to_id(self.shroud_parts_values)
+            self.fluid_parts_values = self.dict_part_to_id(self.fluid_parts_values)
 
     def dict_part_to_id(self, part_dict):
         tmp_ids = {}
@@ -2494,19 +2497,14 @@ class Turbosurfaces:
         return rot_x, rot_y, rot_z, rot_z2, rot_y2, rot_x2
 
     def _set_components_after_trb(self):
-        metadata = self._initialize_turbo_parts(use_ids=True)
-        fluid_parts_values = metadata["fluid_parts_values"]
-        outlet_parts_values = metadata["outlet_parts_values"]
-        inlet_parts_values = metadata["inlet_parts_values"]
-        shroud_parts_values = metadata["shroud_parts_values"]
-        hub_parts_values = metadata["hub_parts_values"]
-        self._set_and_check_parts("inlet", inlet_parts_values)
-        self._set_and_check_parts("outlet", outlet_parts_values)
-        self._set_and_check_parts("hub", hub_parts_values)
-        self._set_and_check_parts("shroud", shroud_parts_values)
-        self._set_and_check_parts("fluid", fluid_parts_values)
+        self._initialize_turbo_parts(use_ids=True)
+        self._set_and_check_parts("inlet", self.inlet_parts_values)
+        self._set_and_check_parts("outlet", self.outlet_parts_values)
+        self._set_and_check_parts("hub", self.hub_parts_values)
+        self._set_and_check_parts("shroud", self.shroud_parts_values)
+        self._set_and_check_parts("fluid", self.fluid_parts_values)
 
-    def initialize_from_trb_file(self, filename):
+    def initialize_from_trb_file(self, filename, call_functions=True):
         """Initialize the turbo functions from a trb file.
 
         The trb file is read, and the components are built using its data.
@@ -2520,12 +2518,19 @@ class Turbosurfaces:
         success, full_wheel = self.restore_initialization(filename)
         if not success:
             raise RuntimeError(f"Couldn't restore trb file {filename}")
+        self._check_initialization(full_wheel)
+        if not self.init_ready:
+            raise RuntimeError("Missing settings for initialization")
+        if call_functions:
+            self.call_turbo_functions()
+
+    def _check_initialization(self, full_wheel=False):
         self._set_component_order_after_trb()
         self.set_component_order(self.component_list)
         self._set_components_after_trb()
-        self._set_npassages_after_trb(full_wheel)
+        self._set_npassages_after_trb(full_wheel=full_wheel)
         self._set_rotation_axis_after_trb()
-        self.call_turbo_functions()
+        self.init_ready = self.check_all_initialization()
 
     def _setattr_internal(self, obj: "ENSOBJ", key: str, value: Union[str, float, int]):
         if isinstance(self.ensight, ModuleType):
@@ -2551,7 +2556,7 @@ class Turbosurfaces:
                     new_data[key] = part_ids
         return new_data
 
-    def initialize_from_dictionary(self, data):
+    def initialize_from_dictionary(self, data, full_wheel=False, call_functions=True):
         """Initialize the turbo functions from a dictionary containing the turbo settings.
 
         The data are used to initialize the components.
@@ -2621,4 +2626,24 @@ class Turbosurfaces:
         self.set_fluid_parts(data["fluid_parts"])
         self.set_number_passages(data["number_of_passages"])
         self.set_origin_axis(data["origin_axis"])
-        self.call_turbo_functions()
+        self._check_initialization(full_wheel)
+        if call_functions:
+            self.call_turbo_functions()
+
+    def check_all_initialization(self):
+        """Check if all the settings for the initialization are set"""
+        n_components = len(self.component_list)
+        all_settings = True
+        for i in range(n_components):
+            cname = self.component_list[i]
+            if len(self.inlet_parts_values.get(cname, [])) < 1:
+                all_settings = False
+            if len(self.outlet_parts_values.get(cname, [])) < 1:
+                all_settings = False
+            if len(self.hub_parts_values.get(cname, [])) < 1:
+                all_settings = False
+            if len(self.shroud_parts_values.get(cname, [])) < 1:
+                all_settings = False
+            if len(self.fluid_parts_values.get(cname, [])) < 1:
+                all_settings = False
+        return all_settings
