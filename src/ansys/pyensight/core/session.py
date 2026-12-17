@@ -1372,6 +1372,10 @@ class Session:
 
         # we're talking to EnSight
         
+        # FIXME: support this argument
+        # replace_specific_case
+
+
         cmd_options = ""
         if result_file:
             cmd_options += f', result_file="{result_file}"'
@@ -1380,26 +1384,30 @@ class Session:
         if representation:
             cmd_options += f', default_element_representation="{representation}"'
         if monitor_new_timesteps:
-            # FIXME: is monitor_new_timesteps being parsed correctly given input values?
-            monitor_value = "off"
-            if monitor_new_timesteps == "MONITOR_NEW_TIMESTEPS_OFF":
-                monitor_value = "off"
-            elif monitor_new_timesteps == "MONITOR_NEW_TIMESTEPS_STAY_AT_CURRENT":
-                monitor_value = "stay_at_current"
-            elif monitor_new_timesteps == "MONITOR_NEW_TIMESTEPS_STAY_AT_END":
-                monitor_value = "stay_at_end"
-            cmd_options += f', monitor_new_timesteps="{monitor_value}"'
+            if monitor_new_timesteps not in [
+                self.MONITOR_NEW_TIMESTEPS_OFF,
+                self.MONITOR_NEW_TIMESTEPS_STAY_AT_CURRENT,
+                self.MONITOR_NEW_TIMESTEPS_JUMP_TO_END,
+            ]:
+                raise ValueError(f"Invalid value for monitor_new_timesteps: {monitor_new_timesteps}")
+            cmd_options += f', monitor_new_timesteps="{monitor_new_timesteps}"'
         if reader_options:
-            # FIXME: reader_options is already a dict in proper format
-            # how to pass it via self.cmd() ??
+            cmd_options += f', reader_options={reader_options}'
 
         if new_case:
-          cmd = f'ensight.objs.core.add_data(r"""{data_file}"""{cmd_options})'
+          # cmd = f'ensight.objs.core.add_data(r"""{data_file}"""{cmd_options})'
+          ret = self.ensight.objs.core.add_data(data_file, result_file=result_file,
+              file_format=file_format, default_element_representation=representation,
+              monitor_new_timesteps=monitor_new_timesteps, reader_options=reader_options)
         else:
-          cmd = f'ensight.objs.core.replace_data(r"""{data_file}"""{cmd_options})'
+          # cmd = f'ensight.objs.core.replace_data(r"""{data_file}"""{cmd_options})'
+          ret = self.ensight.objs.core.replace_data(data_file, result_file=result_file,
+              file_format=file_format, default_element_representation=representation,
+              monitor_new_timesteps=monitor_new_timesteps, reader_options=reader_options)
           
-        if self.cmd(cmd) != 0:
-            raise RuntimeError("Unable to replace the dataset.")
+        # ret = self.cmd(cmd)
+        if ret[0] != True:
+            raise RuntimeError(f"Unable to replace the dataset.\n{ret[1]}")
 
     def download_pyansys_example(
         self,
