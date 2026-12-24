@@ -1,0 +1,6 @@
+multicase
+=========
+
+.. currentmodule:: ansys.pyensight.core.utils.readers
+
+.. autoproperty:: Readers.multicase
