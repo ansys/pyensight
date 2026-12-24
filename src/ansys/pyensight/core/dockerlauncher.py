@@ -118,9 +118,9 @@ def _iter_tar_members_from_stream(stream_iter):
                 return n
             return 0
 
-        def close(self, session):
+        def close(self):
             self._closed = True
-            super().close(session)
+            super().close()
 
     gen_reader = _GenReader(stream_iter)
     # Tarfile in stream mode; yields members one-by-one
@@ -160,12 +160,8 @@ def find_ansys_version_dir(container) -> str:
         # Close the streaming reader to avoid pulling the remainder of the archive
         try:
             tf.close()
-        except Exception:
-            pass
-        try:
+        finally:
             gen_reader.close()
-        except Exception:
-            pass
 
     return version_dir
 
@@ -585,13 +581,18 @@ class DockerLauncher(Launcher):
                     )
                 # logging.debug(f"_container = {str(self._container)}\n")
         logging.debug("Container started.\n")
-        self._has_grpc_changes, internal_version = self._grpc_version_check()
-        if not self._has_grpc_changes:
-            warnings.warn(GRPC_WARNING_MESSAGE)
-        if int(internal_version) < 271:
-            self._liben_rest = False
+        avoid_grpc_check = os.environ.get("PYENSIGHT_DOCKER_AVOID_GRPC_CHECK")
+        if not avoid_grpc_check:
+            self._has_grpc_changes, internal_version = self._grpc_version_check()
+            if not self._has_grpc_changes:
+                warnings.warn(GRPC_WARNING_MESSAGE)
+            if int(internal_version) < 271:
+                self._liben_rest = False
+            else:
+                self._enable_rest_api = True
         else:
             self._enable_rest_api = True
+            self._has_grpc_changes = True
         return self.connect()
 
     def _list_ansys_versions_from_image(self) -> List[str]:
