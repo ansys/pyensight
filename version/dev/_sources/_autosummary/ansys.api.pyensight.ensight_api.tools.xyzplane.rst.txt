@@ -1,0 +1,6 @@
+xyzplane
+========
+
+.. currentmodule:: ansys.api.pyensight.ensight_api
+
+.. automethod:: tools.xyzplane

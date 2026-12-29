@@ -1,0 +1,6 @@
+simba\_get\_num\_vnc\_client\_connections
+=========================================
+
+.. currentmodule:: ansys.api.pyensight.ens_globals
+
+.. automethod:: ENS_GLOBALS.simba_get_num_vnc_client_connections

@@ -1,0 +1,6 @@
+trace\_animation\_defaults
+==========================
+
+.. currentmodule:: ansys.api.pyensight.ens_globals
+
+.. automethod:: ENS_GLOBALS.trace_animation_defaults

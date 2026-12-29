@@ -1,0 +1,6 @@
+simba\_change\_theme
+====================
+
+.. currentmodule:: ansys.api.pyensight.ens_globals
+
+.. automethod:: ENS_GLOBALS.simba_change_theme
